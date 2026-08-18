@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monash Bachelor of Allied Health (M2022) - Interactive Unit Explorer</title>
+    <style>
+        :root {
+            --primary: #006dae;
+            --primary-dark: #004b7a;
+            --secondary: #2c3e50;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --accent-blue: #e0f2fe;
+            --accent-green: #dcfce7;
+            --accent-amber: #fef3c7;
+            --tag-bg: #f1f5f9;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            padding: 20px;
+        }
+
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 24px 32px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        header p {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .controls {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            background: var(--card-bg);
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-box input:focus {
+            border-color: var(--primary);
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover {
+            background: var(--tag-bg);
+        }
+
+        .filter-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .unit-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .unit-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+            border-color: var(--primary);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .unit-code {
+            background: var(--accent-blue);
+            color: var(--primary-dark);
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        .unit-cp {
+            background: var(--tag-bg);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .unit-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--secondary);
+            margin-bottom: 10px;
+        }
+
+        .card-overview {
+            font-size: 0.88rem;
+            color: #475569;
+            margin-bottom: 14px;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .unit-meta {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+        }
+
+        .unit-meta div {
+            margin-bottom: 4px;
+        }
+
+        .badge-list {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: auto;
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .badge-school { background: #e0f2fe; color: #0369a1; }
+        .badge-hurdle { background: #fee2e2; color: #b91c1c; }
+
+        /* Modal / Drawer details */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-container {
+            background: white;
+            width: 100%;
+            max-width: 850px;
+            max-height: 90vh;
+            border-radius: 12px;
+            overflow-y: auto;
+            padding: 28px;
+            position: relative;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            border: none;
+            background: var(--tag-bg);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .modal-section {
+            margin-bottom: 24px;
+        }
+
+        .modal-section h3 {
+            font-size: 1.1rem;
+            color: var(--primary);
+            border-bottom: 2px solid var(--accent-blue);
+            padding-bottom: 6px;
+            margin-bottom: 12px;
+        }
+
+        .lo-list, .assess-list {
+            list-style-type: none;
+        }
+
+        .lo-list li {
+            padding: 6px 0;
+            font-size: 0.95rem;
+            border-bottom: 1px dashed var(--border);
+        }
+
+        .assess-card {
+            background: var(--bg);
+            border-left: 4px solid var(--primary);
+            padding: 12px 16px;
+            margin-bottom: 10px;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .assess-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .assess-desc {
+            font-size: 0.9rem;
+            color: #475569;
+        }
+
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .summary-table th, .summary-table td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+
+        .summary-table th {
+            background: var(--tag-bg);
+            font-weight: 600;
+            color: var(--secondary);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Bachelor of Allied Health (M2022) — Semester 1 Unit Dashboard</h1>
+        <p>Interactive overview and assessment summary for tutors and teaching staff</p>
+    </header>
+
+    <div class="controls">
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search by unit code, title, coordinator, overview or assessment...">
+        </div>
+        <div class="filter-group">
+            <button class="filter-btn active" onclick="filterUnits('all')">All Units</button>
+            <button class="filter-btn" onclick="filterUnits('6CP')">6 Credit Points</button>
+            <button class="filter-btn" onclick="filterUnits('12CP')">12 Credit Points</button>
+        </div>
+    </div>
+
+    <div class="grid" id="unitGrid"></div>
+
+    <h2 style="margin-bottom: 12px; color: var(--secondary);">Comparative Unit Matrix</h2>
+    <div style="overflow-x: auto;">
+        <table class="summary-table">
+            <thead>
+                <tr>
+                    <th>Unit Code</th>
+                    <th>Unit Title</th>
+                    <th>CP</th>
+                    <th>Overview</th>
+                    <th>Coordinator / Chief Examiner</th>
+                    <th>Assessments</th>
+                </tr>
+            </thead>
+            <tbody id="matrixTable"></tbody>
+        </table>
+    </div>
+
+    <!-- Modal Drawer -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-container" id="modalContainer">
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        const units = [{"code": "AHC1501", "title": "The Rural Health Professional in Context", "abbrev": "Rural AHP in context", "credit_points": 6, "level": "Level 1 (UG yr 1)", "field_of_study": "010999 Biological Sciences not otherwise listed", "implementation": "S1 (extended) 2027", "owning_unit": "Monash Rural Health", "unit_coordinator": "Pam Harvey (Pam.Harvey@monash.edu)", "chief_examiner": "Pam Harvey (Pam.Harvey@monash.edu)", "expected_enrolments": "Bairnsdale: 14 (5 Physio, 5 OT, 4 Podiatry) | Mildura: 14 (5 Physio, 5 OT, 4 Podiatry) | Wonthaggi: 14 (5 Physio, 5 OT, 4 Podiatry)", "workload": "8 hrs/week (5 hrs teacher-directed [3h online, 2h tutorial], 3 hrs self-directed) x 18 weeks = 144 hrs", "overview": "This core interprofessional unit introduces first-year students to foundational concepts of healthcare delivery and professional practice within a rural setting. The curriculum focuses on healthcare systems, relational healthcare practice, sociological frameworks, and the broader social determinants of health that influence patient outcomes in rural communities. Key skill areas include professional communication, reflective practice, cultural safety, and collaborative, multidisciplinary practice.", "learning_outcomes": ["1. Explain health determinants in rural contexts using sociological and critical frameworks.", "2. Interpret health and health workforce data to inform understanding of a person's healthcare needs.", "3. Describe the Australian healthcare system and its impact on health justice and equity.", "4. Discuss professionalism in diverse workplace settings.", "5. Identify the principles of collaborative care in health and community care provision.", "6. Demonstrate culturally safe communication skills in practice environments with people who have diverse needs.", "7. Demonstrate responsible use of generative AI outputs to inform rural health concepts."], "assessments": [{"name": "AT1: Development of a virtual town folk", "weight": "60%", "type": "Artefact", "ai_policy": "Learn with", "hurdle": "No", "details": "Part A (Week 8, 20%, 2,000 words): responses to prompts on digital platform. Part B (Week 18, 40%, 10 mins): creative presentation (art, music, artefact) and peer comparison."}, {"name": "AT2: Development of foundation communication skills", "weight": "40%", "type": "Demonstration", "ai_policy": "No use", "hurdle": "No", "details": "Part A (10 min peer interview on FeedbackFruits). Part B (10 min near-peer interview on Zoom/F2F focusing on target strategy). Part C (350-word written reflection)."}]}, {"code": "AHC1502", "title": "Foundations in Biomedical Sciences", "abbrev": "Foundation Biomed Sci", "credit_points": 6, "level": "Level 1 (UG yr 1)", "field_of_study": "010999 Biological sciences not classified elsewhere", "implementation": "S1 (extended) 2027", "owning_unit": "School of Biomedical Sciences", "unit_coordinator": "Elise Randle-Barrett (elise.randle-barrett@monash.edu)", "chief_examiner": "Alana Westover (alana.westover@monash.edu)", "expected_enrolments": "Bairnsdale: 14 | Mildura: 14 | Wonthaggi: 14", "workload": "8 hrs/week (6 hrs teacher-directed [2h online, 2h tutorial, 2h practical], 2 hrs self-directed) x 18 weeks = 144 hrs", "overview": "This unit delivers foundational knowledge in human anatomy and physiology tailored for allied health disciplines. Coverage includes key biological levels of organization, cellular structures, tissue types, homeostatic mechanisms, and major body systems: musculoskeletal, nervous, cardiovascular, respiratory, and endocrine systems. Teaching occurs via flat-floor tutorials and practical classes using anatomical models.", "learning_outcomes": ["1. Describe levels of structural organisation & homeostatic control mechanisms.", "2. Discuss cellular and tissue organisation underpinning human body structure/function.", "3. Describe structure and function of human body systems and homeostatic maintenance.", "4. Relate structure of major bones, joints, and muscles to support and movement functions.", "5. Interpret client symptoms by applying anatomy and physiology knowledge."], "assessments": [{"name": "AT1: Anatomy and Physiology Foundations Portfolio", "weight": "20%", "type": "Portfolio", "ai_policy": "No use", "hurdle": "No", "details": "Collection of learning artefacts submitted across semester to track progressive understanding."}, {"name": "AT2: Knowledge Application Assessment", "weight": "60%", "type": "Quiz / Test", "ai_policy": "No use", "hurdle": "No", "details": "Part A (30%, 80 mins, Wks 1-7) & Part B (30%, 80 mins, Wks 9-15). Invigilated on campus, case-based applied questions."}, {"name": "AT3: Anatomy Demonstration", "weight": "20%", "type": "Demonstration", "ai_policy": "No use", "hurdle": "No", "details": "45-minute timed, invigilated practical bell-ringer/station exam identifying anatomical structures on models."}]}, {"code": "OCC1501", "title": "Foundations of Occupational Therapy Practice", "abbrev": "Found OTP", "credit_points": 12, "level": "Level 1 (UG yr 1)", "field_of_study": "061703 Occupational Therapy", "implementation": "S1 (extended) 2027", "owning_unit": "School of Primary and Allied Health Care (SPAHC)", "unit_coordinator": "Kirsty Pope (Kirsty.Pope@monash.edu)", "chief_examiner": "Kirsty Pope (Kirsty.Pope@monash.edu)", "expected_enrolments": "Bairnsdale: 5 | Mildura: 5 | Wonthaggi: 5", "workload": "16 hrs/week (8 hrs teacher-directed [4h tutorial, 4h practical], 8 hrs self-directed) x 18 weeks = 288 hrs", "overview": "This unit introduces the theoretical, historical, and philosophical foundations of occupational therapy practice. Key topics include models of occupation, health, and well-being; the OT role within multidisciplinary teams; client-centered communication; observation techniques; pre-clinical simulation; and telehealth service delivery.", "learning_outcomes": ["1. Compare contemporary and historical occupational therapy practice.", "2. Explain the role of an OT, current practice, and multi-disciplinary comparisons.", "3. Apply client-centred communication and interviewing to simulated situations.", "4. Compare contemporary OT models of practice and interdisciplinary frameworks of functioning.", "5. Demonstrate person-centered, culturally safe and trauma-informed communication.", "6. Demonstrate application of WHS, infection control, manual handling, and risk management.", "7. Apply knowledge of anatomy and physiology to health assessment and care.", "8. Apply OT professional reasoning process to practice situations.", "9. Reflect on experiences of connecting with client stories and peer feedback."], "assessments": [{"name": "AT1: The OT Evolution Pitch", "weight": "20%", "type": "Artefact", "ai_policy": "Learn with", "hurdle": "No", "details": "5-minute live pitch using an historical artefact to contrast past, present, and professional identity."}, {"name": "AT2: Human Library Reflective Videos & Action Plan", "weight": "20%", "type": "Artefact", "ai_policy": "Learn with", "hurdle": "No", "details": "Connecting Across Cultures module, initial 2-min video, live interaction with 'human books', 8-min reflection video, 250-500 word action plan."}, {"name": "AT3: Models of Practice Case Analysis", "weight": "25%", "type": "Demonstration", "ai_policy": "Learn with", "hurdle": "No", "details": "Group Zoom recorded discussion (3,000 words equiv total) comparing OT models on a case scenario, plus individual reflection video."}, {"name": "AT4: Objective Structured Professional Skills Exam (OSPSE)", "weight": "35%", "type": "Demonstration", "ai_policy": "No use", "hurdle": "Yes (Competency Hurdle)", "details": "40-minute practical exam across stations assessing communication, manual handling, reflection, and WHS/infection control."}, {"name": "AT5: Commencement of Practice Education", "weight": "0%", "type": "WIL", "ai_policy": "No use", "hurdle": "Yes (Pass/Fail Hurdle)", "details": "Completion of Telehealth modules, observed assessment, manual handling, hand hygiene, and infection control certificates."}]}, {"code": "POD1501", "title": "Dermatology and Diseases of the Lower Limb", "abbrev": "Derm Dis of the LL", "credit_points": 6, "level": "Level 1 (UG yr 1)", "field_of_study": "061713 Podiatry", "implementation": "S1 (extended) 2027", "owning_unit": "School of Primary and Allied Health Care (SPAHC)", "unit_coordinator": "Malia Ho (Malia.ho@monash.edu)", "chief_examiner": "Malia Ho (Malia.ho@monash.edu)", "expected_enrolments": "Bairnsdale: 4 | Mildura: 4 | Wonthaggi: 4", "workload": "8 hrs/week (4 hrs teacher-directed [2h lecture, 2h tutorial], 4 hrs self-directed) x 18 weeks = 144 hrs", "overview": "This unit focuses on lower limb skin and nail pathologies within podiatric scope. Content covers skin structure/function, acute and chronic skin/wound presentations, dermatological infections, vascular and neural assessment, safe prescribing, and pharmacological principles in clinical treatment planning.", "learning_outcomes": ["1. Describe anatomy of skin and nail, and supporting vascular/sensory structures.", "2. Describe risk factors, clinical features, and pathological processes of lower limb skin/nail disorders.", "3. Analyse clinical cases for dermatological conditions in a culturally safe way.", "4. Plan appropriate client interactions, including person-centred goal development.", "5. Communicate effectively with clients, carers, and health team members in podiatric dermatology.", "6. Use AI tools ethically and responsibly in evidence-based lower limb dermatological management."], "assessments": [{"name": "AT1: Oral Presentation", "weight": "40%", "type": "Presentation", "ai_policy": "Learn about", "hurdle": "No", "details": "15-minute oral presentation/infographic on lower limb skin/nail disorders comparing AI outputs with personal findings."}, {"name": "AT2: Prescribing Practice Report", "weight": "60%", "type": "Written", "ai_policy": "Learn with", "hurdle": "No", "details": "3,000-word written report on case scenario covering symptoms, podiatric care needs, clinical action plan, safe prescribing, and evidence base."}]}, {"code": "POD1502", "title": "Podiatry Clinical Practice 1", "abbrev": "Pod Clin Prac 1", "credit_points": 6, "level": "Level 1 (UG yr 1)", "field_of_study": "061713 Podiatry", "implementation": "S1 (extended) 2027", "owning_unit": "School of Primary and Allied Health Care (SPAHC)", "unit_coordinator": "Malia Ho (Malia.ho@monash.edu)", "chief_examiner": "Malia Ho (Malia.ho@monash.edu)", "expected_enrolments": "Bairnsdale: 4 | Mildura: 4 | Wonthaggi: 4", "workload": "8 hrs/week (4 hrs practical simulation, 4 hrs self-directed) x 18 weeks = 144 hrs", "overview": "Designed as a pre-clinical simulation unit, this subject enables students to apply lower-limb assessment and treatment skills in a simulated clinical setting. Content includes lower-limb dermatological examination, basic instrument handling, infection control protocols, clinical communication, and reflective logbook entries.", "learning_outcomes": ["1. Explain the role of podiatrists in current practice within collaborative environments.", "2. Communicate appropriately and effectively across written/verbal mediums in simulated settings.", "3. Conduct relevant skin, nail, and neurovascular assessments of lower limb.", "4. Demonstrate neurovascular assessments, nail care, sharps debridement, and non-complex wound care.", "5. Provide appropriate podiatric interventions in different clinical contexts.", "6. Demonstrate professional, culturally sensitive, and legal behaviour in care."], "assessments": [{"name": "AT1: Portfolio: Clinical skills and Communication", "weight": "0%", "type": "Portfolio", "ai_policy": "Guided use", "hurdle": "No", "details": "Log of up to 10 clinical tasks + 500-word critical reflection supported by evidence-based practice."}, {"name": "AT2: Objective Structured Clinical Examination (OSCE)", "weight": "0%", "type": "Demonstration", "ai_policy": "No use", "hurdle": "Yes (Competency Hurdle - 50% pass rate)", "details": "75 minutes (up to 5 stations x 15 mins) assessing knowledge, assessment methods, and management of lower limb dermatological conditions."}]}, {"code": "PTY1501", "title": "Foundations of Physiotherapy", "abbrev": "Found_PT", "credit_points": 12, "level": "Level 1 (UG yr 1)", "field_of_study": "061701 Physiotherapy", "implementation": "S1 (extended) 2027", "owning_unit": "School of Primary and Allied Health Care (SPAHC) - Physiotherapy", "unit_coordinator": "Dr. Pat Vallance (Patrick.Vallance1@monash.edu)", "chief_examiner": "A/Prof. Samantha Sevenhuysen (samantha.sevenhuysen@monash.edu)", "expected_enrolments": "Bairnsdale: 5 | Mildura: 5 | Wonthaggi: 5", "workload": "16 hrs/week (approx. 8 hrs teacher-directed, 8 hrs self-directed) x 18 weeks = 288 hrs", "overview": "This unit establishes core scientific, evidence-based, and clinical principles of physiotherapy practice. Students apply anatomy, physiology, physics, and biomechanics across case scenarios involving physical measurement, musculoskeletal assessment, therapeutic interventions (thermal and electrophysical agents), clinical documentation, and trauma-informed, person-centered communication.", "learning_outcomes": ["Applies foundational science (anatomy, biomechanics, physics) to physiotherapy practice.", "Develops structured physiotherapy assessment & clinical documentation to medicolegal standards.", "Measures & interprets safety parameters, thermal/electrophysical agents, and EBP reasoning.", "Practices person-centred, culturally safe, trauma-informed communication in rural contexts.", "Establishes ePortfolio clinical reasoning journal spine across six semesters."], "assessments": [{"name": "Programmatic ePortfolio & Safety Gate OSCEs", "weight": "Varies", "type": "ePortfolio / OSCE", "ai_policy": "Three-tier framework", "hurdle": "Yes (Safety Gate Hurdle)", "details": "Progressive ePortfolio clinical reasoning journal (Mahara) plus non-compensable safety gate OSCEs in Weeks 11 & 18 across all sites."}]}];
+
+        function renderGrid(data) {
+            const container = document.getElementById('unitGrid');
+            container.innerHTML = '';
+
+            data.forEach(unit => {
+                const card = document.createElement('div');
+                card.className = 'unit-card';
+                card.onclick = () => openModal(unit.code);
+
+                card.innerHTML = `
+                    <div>
+                        <div class="card-header">
+                            <span class="unit-code">${unit.code}</span>
+                            <span class="unit-cp">${unit.credit_points} CP</span>
+                        </div>
+                        <div class="unit-title">${unit.title}</div>
+                        <div class="card-overview">${unit.overview}</div>
+                        <div class="unit-meta">
+                            <div><strong>Owner:</strong> ${unit.owning_unit}</div>
+                            <div><strong>Coordinator:</strong> ${unit.unit_coordinator.split('(')[0]}</div>
+                            <div><strong>Workload:</strong> ${unit.workload.split('=')[0]}</div>
+                        </div>
+                    </div>
+                    <div class="badge-list">
+                        <span class="badge badge-school">${unit.level}</span>
+                        ${unit.assessments.some(a => a.hurdle.includes('Yes')) ? '<span class="badge badge-hurdle">Hurdle Included</span>' : ''}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderMatrix(data) {
+            const table = document.getElementById('matrixTable');
+            table.innerHTML = '';
+            data.forEach(u => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${u.code}</strong></td>
+                    <td>${u.title}</td>
+                    <td>${u.credit_points} CP</td>
+                    <td style="max-width: 300px; font-size: 0.85rem;">${u.overview}</td>
+                    <td>${u.unit_coordinator.split('(')[0]}</td>
+                    <td>${u.assessments.map(a => `${a.name} (${a.weight})`).join('<br>')}</td>
+                `;
+                table.appendChild(tr);
+            });
+        }
+
+        function openModal(code) {
+            const unit = units.find(u => u.code === code);
+            if (!unit) return;
+
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = `
+                <div style="margin-bottom: 20px;">
+                    <span class="unit-code" style="font-size: 1.2rem;">${unit.code}</span>
+                    <h2 style="margin-top: 8px; color: var(--secondary);">${unit.title}</h2>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">${unit.abbrev} | ${unit.credit_points} Credit Points | ${unit.implementation}</p>
+                </div>
+
+                <div class="modal-section">
+                    <h3>Unit Overview</h3>
+                    <p style="line-height: 1.6; color: var(--text);">${unit.overview}</p>
+                </div>
+
+                <div class="modal-section">
+                    <h3>Administrative Details</h3>
+                    <p><strong>Owning Unit:</strong> ${unit.owning_unit}</p>
+                    <p><strong>Unit Coordinator:</strong> ${unit.unit_coordinator}</p>
+                    <p><strong>Chief Examiner:</strong> ${unit.chief_examiner}</p>
+                    <p><strong>Workload:</strong> ${unit.workload}</p>
+                </div>
+
+                <div class="modal-section">
+                    <h3>Learning Outcomes</h3>
+                    <ul class="lo-list">
+                        ${unit.learning_outcomes.map(lo => `<li>${lo}</li>`).join('')}
+                    </ul>
+                </div>
+
+                <div class="modal-section">
+                    <h3>Assessment Architecture</h3>
+                    <div class="assess-list">
+                        ${unit.assessments.map(a => `
+                            <div class="assess-card">
+                                <div class="assess-header">
+                                    <span>${a.name}</span>
+                                    <span>Weight: ${a.weight} | AI: ${a.ai_policy}</span>
+                                </div>
+                                <div class="assess-desc">${a.details}</div>
+                                ${a.hurdle !== 'No' ? `<div style="color: #b91c1c; font-size: 0.85rem; margin-top: 4px; font-weight: 600;">Hurdle: ${a.hurdle}</div>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('active');
+        }
+
+        function filterUnits(type) {
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            let filtered = units;
+            if (type === '6CP') filtered = units.filter(u => u.credit_points === 6);
+            if (type === '12CP') filtered = units.filter(u => u.credit_points === 12);
+
+            renderGrid(filtered);
+            renderMatrix(filtered);
+        }
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            const filtered = units.filter(u => 
+                u.code.toLowerCase().includes(query) ||
+                u.title.toLowerCase().includes(query) ||
+                u.overview.toLowerCase().includes(query) ||
+                u.unit_coordinator.toLowerCase().includes(query) ||
+                u.learning_outcomes.some(lo => lo.toLowerCase().includes(query))
+            );
+            renderGrid(filtered);
+            renderMatrix(filtered);
+        });
+
+        // Close modal on outside click
+        document.getElementById('modalOverlay').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('modalOverlay')) closeModal();
+        });
+
+        // Initial Render
+        renderGrid(units);
+        renderMatrix(units);
+    </script>
+</body>
+</html>
